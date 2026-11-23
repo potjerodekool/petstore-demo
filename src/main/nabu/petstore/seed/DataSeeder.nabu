@@ -1,7 +1,7 @@
 package petstore.seed;
 
 import java.util.ArrayList;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 import petstore.entity.CategoryEntity;
 import petstore.entity.OrderEntity;
@@ -16,9 +16,11 @@ import petstore.repository.UserRepository;
 
 /**
  * Fills an empty database with a few pets, a user and an order, so the API returns something on first start.
+ * Runs when the singletons are created, before the web server accepts connections (a CommandLineRunner runs after that,
+ * and a request in between got 404 for a pet that was about to be saved).
  */
 @Component
-public class DataSeeder implements CommandLineRunner {
+public class DataSeeder implements SmartInitializingSingleton {
 
     private pets : PetRepository;
     private categories : CategoryRepository;
@@ -38,7 +40,7 @@ public class DataSeeder implements CommandLineRunner {
         this.users = users;
     }
 
-    public fun run(args: String[]): void {
+    public fun afterSingletonsInstantiated(): void {
         if (this.pets.count() > 0L) {
             return;
         }
