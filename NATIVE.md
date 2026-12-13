@@ -15,7 +15,7 @@ native-backend, niet opnieuw gecontroleerd) of **[inschatting]**.
 ## 2. Twee routes
 
 ### Route A: GraalVM `native-image` op de door Nabu gecompileerde klassen
-- GraalVM CE 25.4.4.1.1 staat op `C:\programs\graalvm-ce-25.4.4.1.1` en MSVC wordt gevonden [uit notities].
+- GraalVM CE 25.4.4.1.1 wordt gebruikt (`GRAALVM_HOME`) en MSVC wordt gevonden [uit notities].
 - De cli-demo heeft al een `graal`-profiel dat dezelfde uitvoer geeft als het `llvm`- en `jvm`-profiel
   [uit notities]. Dat bewijst dat Nabu-bytecode door `native-image` kan.
 - Spring Boot 4 heeft zelf ondersteuning voor native image via **Spring AOT**: `process-aot` genereert Java-bronnen

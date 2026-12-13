@@ -1,21 +1,22 @@
-﻿# Bouwt de petstore met nabu-native-image (LLVM-backend van Nabu, geen GraalVM) uit de door Nabu gecompileerde klassen.
+﻿# Builds the petstore with nabu-native-image (Nabu's LLVM backend, no GraalVM) from the classes compiled by Nabu.
 #
-# Voorwaarde: .\native-build.ps1 is gedraaid (of minstens: clean compile process-aot, cp-runtime.txt, -Paot compile),
-# zodat target\classes, target\spring-aot en target\cp-runtime.txt bestaan.
+# Prerequisite: .\native-build.ps1 has been run (or at least: clean compile process-aot, cp-runtime.txt, -Paot compile),
+# so that target\classes, target\spring-aot and target\cp-runtime.txt exist.
 #
-#   .\nabu-native.ps1                 bouwt target\nabu-native\petstore.exe
-#   .\nabu-native.ps1 -KeepWork       houdt de .nabu-build-map met .ll-bestanden
+#   .\nabu-native.ps1                 builds target\nabu-native\petstore.exe
+#   .\nabu-native.ps1 -KeepWork       keeps the .nabu-build folder with the .ll files
 param(
-    [string]$NabuImage = 'C:\projects\nabu\native-image\target\dist\bin\nabu-native-image.cmd',
+    # The nabu-native-image of the Nabu installation (NABU_HOME, default ~\.nabu).
+    [string]$NabuImage = (Join-Path $(if ($env:NABU_HOME) { $env:NABU_HOME } else { Join-Path $env:USERPROFILE '.nabu' }) 'bin\nabu-native-image.cmd'),
     [switch]$KeepWork,
     # Garbage collector: BOEHM (default) or NONE (never collects)
     [string]$Gc = 'BOEHM',
-    # Optimalisatie: NONE (snelste build), DEFAULT (-O2) of AGGRESSIVE; leeg = de standaard van nabu-native-image
+    # Optimization: NONE (fastest build), DEFAULT (-O2) or AGGRESSIVE; empty = the default of nabu-native-image
     [string]$Opt = '',
-    # Opties voor de JVM van de compiler, bijv. -JvmArgs '-Xmx8g','-Dnabu.llvm.partitions=4'
+    # Options for the compiler's JVM, e.g. -JvmArgs '-Xmx8g','-Dnabu.llvm.partitions=4'
     [string[]]$JvmArgs = @('-Xmx4g', '-Dnabu.llvm.codegenThreads=1', '-Dnabu.inlineInfo=false'),
-    # Klassen die de app niet kan bereiken maar die de analyse niet kan uitsluiten: alle Hibernate-dialecten behalve H2.
-    # Zonder dit haalt Database.<clinit> (alle enum-constanten) elk dialect met zijn functies en JDBC-types binnen.
+    # Classes that the app cannot reach but that the analysis cannot rule out: all Hibernate dialects except H2.
+    # Without this, Database.<clinit> (all enum constants) pulls in every dialect with its functions and JDBC types.
     [string[]]$Exclude = @(
         'org.hibernate.dialect.AbstractTransactSQLDialect', 'org.hibernate.dialect.AzureSQLServerDialect',
         'org.hibernate.dialect.CockroachDialect', 'org.hibernate.dialect.DB2Dialect', 'org.hibernate.dialect.DB2iDialect',
@@ -35,11 +36,11 @@ Set-Location $PSScriptRoot
 $out = 'target\nabu-native'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-# Reflectiehints (Tomcat, jboss-logging, agent) moeten in target\classes liggen; de backend leest META-INF/native-image.
+# Reflection hints (Tomcat, jboss-logging, agent) must be in target\classes; the backend reads META-INF/native-image.
 Copy-Item -Recurse -Force src\main\resources\META-INF target\classes\
 
-# Hibernate 7.4 kiest ByteBuddy via ServiceLoader; zonder die registratie valt het terug op de no-op provider
-# (zelfde omweg als native.ps1).
+# Hibernate 7.4 picks ByteBuddy via ServiceLoader; without that registration it falls back to the no-op provider
+# (same workaround as native.ps1).
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $jars = (Get-Content target\cp-runtime.txt -Raw).Trim().Split(';') | ForEach-Object {
     if ($_ -like '*hibernate-core-*.jar') {
@@ -62,7 +63,7 @@ if ($Exclude) { $cmdArgs += @('--exclude', ($Exclude -join ',')) }
 if ($KeepWork) { $cmdArgs += '--keep-work' }
 $cmdArgs += 'petstore.Main'
 
-# cmd kapt de opdrachtregel af op 8191 tekens: java rechtstreeks (limiet 32767).
+# cmd truncates the command line at 8191 characters: call java directly (limit 32767).
 $lib = Join-Path (Split-Path $NabuImage -Parent | Split-Path -Parent) 'lib\*'
 $javaExe = Join-Path $env:JAVA_HOME 'bin\java.exe'
 if (-not $env:JAVA_HOME) { $javaExe = "java" }
@@ -70,6 +71,6 @@ if (-not $env:JAVA_HOME) { $javaExe = "java" }
 if ($Opt -ne 'NONE' -and -not ($JvmArgs -match 'nabu.llvm.partitions')) { $JvmArgs += '-Dnabu.llvm.partitions=2' }
 & $javaExe @JvmArgs --enable-native-access=ALL-UNNAMED -cp $lib io.github.potjerodekool.nabu.nativeimage.NativeImage @cmdArgs > "$out\build.log" 2> "$out\build.err"
 $code = $LASTEXITCODE
-if ($code -ne 0) { Write-Host "nabu-native-image mislukt (exit $code), zie $out\build.log en $out\build.err" -ForegroundColor Red }
+if ($code -ne 0) { Write-Host "nabu-native-image failed (exit $code), see $out\build.log and $out\build.err" -ForegroundColor Red }
 exit $code
 

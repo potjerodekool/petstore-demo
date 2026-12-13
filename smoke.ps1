@@ -1,18 +1,18 @@
-# Rookproef tegen een draaiende petstore (JVM of native). Zonder -Url wordt target\native\petstore.exe gestart.
-# Controleert statuscodes en een aantal body-inhouden; exit 1 als iets afwijkt.
+# Smoke test against a running petstore (JVM or native). Without -Url, target\native\petstore.exe is started.
+# Checks status codes and a number of body contents; exit 1 if anything differs.
 param([string]$Url = '', [string]$Exe = "$PSScriptRoot\target\native\petstore.exe")
 
 $ErrorActionPreference = 'Stop'
 $proc = $null
 if (-not $Url) {
-    # Alleen luisterende sockets: een eerdere run laat TIME_WAIT-verbindingen (PID 0) achter.
+    # Listening sockets only: an earlier run leaves TIME_WAIT connections (PID 0) behind.
     $busy = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue
-    if ($busy) { throw "Poort 8080 is al in gebruik door PID $($busy.OwningProcess); stop dat proces eerst (oude instantie)." }
+    if ($busy) { throw "Port 8080 is already in use by PID $($busy.OwningProcess); stop that process first (old instance)." }
     $proc = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe) -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput "$PSScriptRoot\target\native\smoke.log" -RedirectStandardError "$PSScriptRoot\target\native\smoke.err"
     Start-Sleep 6
     $owner = @(Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)[0]
-    if ($owner -ne $proc.Id) { throw "Poort 8080 hoort niet bij het gestarte proces (PID $($proc.Id), eigenaar $owner)" }
+    if ($owner -ne $proc.Id) { throw "Port 8080 does not belong to the started process (PID $($proc.Id), owner $owner)" }
     $Url = 'http://localhost:8080'
 }
 
@@ -23,7 +23,7 @@ function Call($method, $path, $expected, $body = $null, $type = 'application/jso
         $a = @{ UseBasicParsing = $true; Uri = "$Url/$path"; Method = $method; TimeoutSec = 10 }
         if ($null -ne $body) { $a.Body = $body; $a.ContentType = $type }
         $r = Invoke-WebRequest @a; $status = [int]$r.StatusCode; $content = $r.Content
-        # Bij sommige content-types (bijv. application/vnd.oai.openapi) geeft PowerShell de body als bytes.
+        # For some content types (e.g. application/vnd.oai.openapi) PowerShell returns the body as bytes.
         if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
     } catch {
         if ($_.Exception.Response) {
@@ -33,8 +33,8 @@ function Call($method, $path, $expected, $body = $null, $type = 'application/jso
     }
     $ok = ($status -eq $expected) -and ((-not $contains) -or ($content -like "*$contains*"))
     if (-not $ok) { $script:fail++ }
-    "{0,-4} {1,-45} {2} (verwacht {3}{4})" -f $(if ($ok) { 'OK' } else { 'FOUT' }), "$method $path", $status, $expected,
-        $(if ($contains) { ", bevat '$contains'" } else { '' })
+    "{0,-4} {1,-45} {2} (expected {3}{4})" -f $(if ($ok) { 'OK' } else { 'FAIL' }), "$method $path", $status, $expected,
+        $(if ($contains) { ", contains '$contains'" } else { '' })
     if (-not $ok) { "     " + $content.Substring(0, [Math]::Min(200, $content.Length)) }
 }
 
@@ -80,8 +80,8 @@ try {
     $r = & curl.exe -s -X POST -F 'additionalMetadata=m' -F 'file=@pom.xml' "$Url/pet/1/uploadImage"
     $ok = $r -like '*additionalMetadata: m*File uploaded to ./pom.xml*'
     if (-not $ok) { $fail++ }
-    "{0,-4} POST pet/1/uploadImage -> {1}" -f $(if ($ok) { 'OK' } else { 'FOUT' }), $r
+    "{0,-4} POST pet/1/uploadImage -> {1}" -f $(if ($ok) { 'OK' } else { 'FAIL' }), $r
 } finally {
     if ($proc) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 }
-if ($fail) { "$fail afwijking(en)"; exit 1 } else { 'alle controles geslaagd' }
+if ($fail) { "$fail difference(s)"; exit 1 } else { 'all checks passed' }

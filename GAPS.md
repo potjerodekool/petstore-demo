@@ -1,6 +1,6 @@
 # Gatenlijst: wat de petstore-demo liet zien
 
-Bijgewerkt op 2026-11-02. Status: **gerepareerd** (commit in `C:\projects\nabu`), **open** (bekend, niet
+Bijgewerkt op 2026-11-02. Status: **gerepareerd** (commit in de nabu-repository), **open** (bekend, niet
 gerepareerd) of **niet geverifieerd**.
 
 ## A. Nabu-compiler: gerepareerd tijdens de demo
@@ -95,7 +95,7 @@ gerepareerd) of **niet geverifieerd**.
 
 ## H. Gerepareerd bij het compileren van de Spring-AOT-bronnen met Nabu (2026-11-02)
 
-De AOT-bronnen bleken een brede testset: elke ronde gaf een nieuwe echte compilerbug. Alle commits staan in `C:\projects\nabu`.
+De AOT-bronnen bleken een brede testset: elke ronde gaf een nieuwe echte compilerbug. Alle commits staan in de nabu-repository.
 
 | # | Symptoom | Oorzaak / oplossing | Commit |
 |---|----------|---------------------|--------|

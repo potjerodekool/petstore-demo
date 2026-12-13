@@ -1,6 +1,8 @@
-# Verzamelt reflectie-/resource-metadata met de GraalVM tracing agent door de app op de JVM te draaien en alle
-# endpoints aan te roepen. Uitvoer: target\agent-config (kopieer naar src\main\resources\META-INF\native-image\agent).
-param([string]$GraalHome = 'C:\programs\graalvm-ce-25.4.4.1.1')
+# Collects reflection/resource metadata with the GraalVM tracing agent by running the app on the JVM and calling all
+# endpoints. Output: target\agent-config (copy to src\main\resources\META-INF\native-image\agent).
+# -GraalHome defaults to GRAALVM_HOME.
+param([string]$GraalHome = $env:GRAALVM_HOME)
+if (-not $GraalHome) { throw 'Set GRAALVM_HOME to a GraalVM with native-image, or pass -GraalHome.' }
 
 Set-Location $PSScriptRoot
 $out = Join-Path $PSScriptRoot 'target\agent-config'
@@ -46,17 +48,17 @@ try {
             $r = Invoke-WebRequest @args2
             "{0} {1} -> {2}" -f $c[0], $c[1], $r.StatusCode
         } catch {
-            $code = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 'geen verbinding' }
+            $code = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 'no connection' }
             "{0} {1} -> {2}" -f $c[0], $c[1], $code
         }
     }
-    # Multipart-upload
+    # Multipart upload
     try {
         $r = & curl.exe -s -X POST -F 'additionalMetadata=m' -F 'file=@pom.xml' 'http://localhost:8080/pet/1/uploadImage'
         'POST pet/1/uploadImage -> ' + $r
     } catch { 'POST pet/1/uploadImage -> ' + $_.Exception.Message }
 } finally {
-    # De agent schrijft elke 5 s zijn configuratie weg; wacht daar even op en beeindig het proces dan.
+    # The agent writes its configuration every 5 s; wait for that and then end the process.
     Start-Sleep 12
     Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 }
