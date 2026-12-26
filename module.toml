@@ -9,7 +9,7 @@ main = ["src/main/nabu", "src/generated/java"]
 test = ["src/test/nabu"]
 
 [dependency-management]
-import = ["org.springframework.boot:spring-boot-dependencies:4.1.0"]
+import = ["org.springframework.boot:spring-boot-dependencies:4.1.4"]
 
 [dependencies]
 "org.springframework.boot:spring-boot-starter-webmvc" = {}
