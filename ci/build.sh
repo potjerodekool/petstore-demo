@@ -11,7 +11,9 @@ variant=${1:-plain}; shift || true
 dist=${NABU_DIST:-$PWD/../native-image/target/dist}
 
 if [ ! -f target/cp-runtime.txt ]; then
-  mvn -B -q -DskipTests clean compile spring-boot:process-aot
+  # Fixed hash codes: without them Spring AOT orders the repositories differently from run to run, and so do the executables.
+  mvn -B -q -DskipTests clean compile spring-boot:process-aot \
+    -Dspring-boot.aot.jvmArguments="-XX:+UnlockExperimentalVMOptions -XX:hashCode=2"
   # The CGLIB classes that Spring AOT generated must be in target/classes: Nabu looks for them there.
   (cd target/spring-aot/main/classes && find . -name '*SpringCGLIB*' -print0 | xargs -0 -I{} cp --parents {} ../../../classes/)
   mvn -B -q dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp-runtime.txt
