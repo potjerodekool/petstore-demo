@@ -4,11 +4,14 @@
 # so that target\classes, target\spring-aot and target\cp-runtime.txt exist.
 #
 #   .\nabu-native.ps1                 builds target\nabu-native\petstore.exe
+#   .\nabu-native.ps1 -Timings        reports the time and memory of each build step
 #   .\nabu-native.ps1 -KeepWork       keeps the .nabu-build folder with the .ll files
 param(
     # The nabu-native-image of the Nabu installation (NABU_HOME, default ~\.nabu).
     [string]$NabuImage = (Join-Path $(if ($env:NABU_HOME) { $env:NABU_HOME } else { Join-Path $env:USERPROFILE '.nabu' }) 'bin\nabu-native-image.cmd'),
     [switch]$KeepWork,
+    # Report the time and memory of each step (in build.log and petstore.timings.json).
+    [switch]$Timings,
     # Garbage collector: BOEHM (default) or NONE (never collects)
     [string]$Gc = 'BOEHM',
     # Optimization: NONE (fastest build), DEFAULT (-O2) or AGGRESSIVE; empty = the default of nabu-native-image
@@ -61,6 +64,7 @@ $cmdArgs = @('-cp', $cp, '-o', 'petstore', '-d', $out, '--gc', $Gc)
 if ($Opt) { $cmdArgs += @('--opt', $Opt) }
 if ($Exclude) { $cmdArgs += @('--exclude', ($Exclude -join ',')) }
 if ($KeepWork) { $cmdArgs += '--keep-work' }
+if ($Timings) { $cmdArgs += '--timings' }
 $cmdArgs += 'petstore.Main'
 
 # cmd truncates the command line at 8191 characters: call java directly (limit 32767).

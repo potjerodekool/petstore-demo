@@ -268,3 +268,6 @@ Open:
   bibliotheekframes ontbreken daardoor in stacktraces.
 - De closure is groot omdat Spring Data (12,6k methoden), Jackson 2 én 3, Hibernate (~35k) en de JDK-XML-stack (7,7k)
   bereikbaar zijn; `--exclude` van de ongebruikte dialecten bespaarde maar ~2,5%.
+
+Meten: `measure-native.ps1` bouwt met `--timings` (tijd en piekgeheugen per stap, ook in `petstore.timings.json`) en meet
+daarna met `load.py` de requests per seconde van drie endpoints (Python 3 en poort 8080 vrij).
