@@ -14,7 +14,7 @@ param(
     # Optimization: NONE (fastest build), DEFAULT (-O2) or AGGRESSIVE; empty = the default of nabu-native-image
     [string]$Opt = '',
     # Options for the compiler's JVM, e.g. -JvmArgs '-Xmx8g','-Dnabu.llvm.partitions=4'
-    [string[]]$JvmArgs = @('-Xmx4g', '-Dnabu.llvm.codegenThreads=1', '-Dnabu.inlineInfo=false'),
+    [string[]]$JvmArgs = @('-Dnabu.inlineInfo=false'),
     # Classes that the app cannot reach but that the analysis cannot rule out: all Hibernate dialects except H2.
     # Without this, Database.<clinit> (all enum constants) pulls in every dialect with its functions and JDBC types.
     [string[]]$Exclude = @(
@@ -67,8 +67,6 @@ $cmdArgs += 'petstore.Main'
 $lib = Join-Path (Split-Path $NabuImage -Parent | Split-Path -Parent) 'lib\*'
 $javaExe = Join-Path $env:JAVA_HOME 'bin\java.exe'
 if (-not $env:JAVA_HOME) { $javaExe = "java" }
-# With optimization the program is generated in 2 partitions in parallel; without it one module is faster.
-if ($Opt -ne 'NONE' -and -not ($JvmArgs -match 'nabu.llvm.partitions')) { $JvmArgs += '-Dnabu.llvm.partitions=2' }
 & $javaExe @JvmArgs --enable-native-access=ALL-UNNAMED -cp $lib io.github.potjerodekool.nabu.nativeimage.NativeImage @cmdArgs > "$out\build.log" 2> "$out\build.err"
 $code = $LASTEXITCODE
 if ($code -ne 0) { Write-Host "nabu-native-image failed (exit $code), see $out\build.log and $out\build.err" -ForegroundColor Red }
